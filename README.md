@@ -49,7 +49,7 @@
 |![图1](https://github.com/user-attachments/assets/7752e03f-a3da-4bd4-b1d4-14117765dafc)|![图2](https://github.com/user-attachments/assets/9c270938-39b5-43fe-8e71-240cf62582ce)|
 | 图3 考试信息界面 | 图4 课程表中展示考试时间 |
 |![图3](https://github.com/user-attachments/assets/5028a6a9-0113-4322-8bd5-7327fc170f32)|![图4](https://github.com/user-attachments/assets/6b09435f-6526-487a-b8c5-122e75a73391)|
-| 图5 完成计划界面 |  |
-|![图5](https://github.com/user-attachments/assets/a0ec070f-72e9-46b9-884c-bcda2c03f82c) | |
+| 图5 完成计划界面 | 图6 教室使用情况 |
+|![图5](https://github.com/user-attachments/assets/a0ec070f-72e9-46b9-884c-bcda2c03f82c)|![图4](https://github.com/user-attachments/assets/2303ad0d-2f3d-4201-8ef5-2324a4a07a1f)|
 
 
