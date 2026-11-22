@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:html/parser.dart' as html;
 
+import 'classroom_data.dart';
+
 class LoginRequired implements Exception {}
 
 class GradeService {
@@ -207,6 +209,48 @@ class GradeService {
     {'xnxqid': term ?? currentExamTerm()},
     '考试安排',
   );
+
+  Future<ClassroomWeek> fetchClassrooms({required int week}) async {
+    final query = Uri(
+      queryParameters: {
+        'xnxqh': ClassroomWeek.term,
+        'xqbh': '1',
+        'jxqbh': '',
+        'jxlbh': '',
+        'jsbh': '',
+        'jslx': '',
+        'bjfh': 'PQ==',
+        'rnrs': '',
+        'yx': '',
+        'kbjcmsid': '16FD8C2BE55E15F9E0630100007FF6B5',
+        'selectZc': '$week',
+        'startdate': '',
+        'enddate': '',
+        'selectXq': '1,2,3,4,5,6,7',
+        'selectJc': '0102,0304,0506,0708,0910',
+        'syjs0601id': '',
+        'typewhere': 'jszq',
+        'qsxq': '1',
+        'jyms': '0',
+      },
+    ).query;
+    final response = await _request('/jsxsd/kbxx/jsjy_query2?$query');
+    final body = response.data ?? '';
+    if (body.contains('请先登录') ||
+        RegExp(
+          r'userAccount|Logon\.do|type\s*=\s*["\x27]?password',
+          caseSensitive: false,
+        ).hasMatch(body)) {
+      throw LoginRequired();
+    }
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(body.trim());
+    } on FormatException {
+      throw const FormatException('教室接口未返回有效数据，请稍后重试');
+    }
+    return ClassroomWeek.fromResponse(decoded);
+  }
 
   Future<Map<String, dynamic>> _fetchList(
     String path,

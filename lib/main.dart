@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'classroom_page.dart';
 import 'exam_page.dart';
 import 'grade_service.dart';
 import 'training_plan_page.dart';
@@ -401,7 +402,9 @@ class _SchedulePageState extends State<SchedulePage> {
   int _selectedPage = 0;
   final _academicService = GradeService();
   final _planKey = GlobalKey<TrainingPlanPageState>();
+  final _classroomKey = GlobalKey<ClassroomPageState>();
   bool _planOpened = false;
+  bool _classroomOpened = false;
   bool _examOpened = false;
   final _examKey = GlobalKey<ExamPageState>();
   final _service = ScheduleService();
@@ -585,7 +588,14 @@ class _SchedulePageState extends State<SchedulePage> {
     return Scaffold(
       backgroundColor: const Color(0xfff5f7fb),
       appBar: AppBar(
-        title: Row(children: [_pageTab('课程表', 0), _pageTab('考试信息', 1), _pageTab('完成计划', 2)]),
+        title: Row(
+          children: [
+            _pageTab('课程表', 0),
+            _pageTab('考试信息', 1),
+            _pageTab('完成计划', 2),
+            _pageTab('教室情况', 3),
+          ],
+        ),
         titleSpacing: 8,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
@@ -601,6 +611,7 @@ class _SchedulePageState extends State<SchedulePage> {
             onPressed: switch (_selectedPage) {
               1 => () => _examKey.currentState?.refresh(),
               2 => () => _planKey.currentState?.refresh(),
+              3 => () => _classroomKey.currentState?.refresh(),
               _ => _loadInitial,
             },
             icon: const Icon(Icons.refresh),
@@ -640,6 +651,10 @@ class _SchedulePageState extends State<SchedulePage> {
           ),
           if (_examOpened) ExamPage(key: _examKey, service: _academicService) else const SizedBox.shrink(),
           if (_planOpened) TrainingPlanPage(key: _planKey, service: _academicService) else const SizedBox.shrink(),
+          if (_classroomOpened)
+            ClassroomPage(key: _classroomKey, service: _academicService)
+          else
+            const SizedBox.shrink(),
         ],
       ),
     );
@@ -662,11 +677,12 @@ class _SchedulePageState extends State<SchedulePage> {
           _selectedPage = page;
           _examOpened |= page == 1;
           _planOpened |= page == 2;
+          _classroomOpened |= page == 3;
         });
         // 切回课程表时重新读取考试安排缓存，展示最新考试占位。
         if (page == 0) _loadExamSlots();
       },
-      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
     ),
   );
 }

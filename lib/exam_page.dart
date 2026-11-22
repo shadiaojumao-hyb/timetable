@@ -558,16 +558,19 @@ String _friendlyError(Object error) {
 
 class AcademicLoginDialog extends StatefulWidget {
   const AcademicLoginDialog({
+    super.key,
     required this.service,
     required this.credentials,
     this.initialAccount = '',
     this.initialError,
     this.loadData,
+    this.description,
   });
   final ExamCredentialStore credentials;
   final String initialAccount;
   final String? initialError;
   final Future<Map<String, dynamic>> Function()? loadData;
+  final String? description;
   final GradeService service;
   @override
   State<AcademicLoginDialog> createState() => AcademicLoginDialogState();
@@ -633,9 +636,11 @@ class AcademicLoginDialogState extends State<AcademicLoginDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(widget.loadData == null
-                    ? '登录后获取成绩和结课考试安排，查询结果将保存在本机。'
-                    : '使用考试信息的教务账号登录后，查看培养方案和学分完成情况。',
+              Text(
+                widget.description ??
+                    (widget.loadData == null
+                        ? '登录后获取成绩和结课考试安排，查询结果将保存在本机。'
+                        : '使用考试信息的教务账号登录后，查看培养方案和学分完成情况。'),
                 style: TextStyle(color: Color(0xff5f6b7a)),
               ),
               const SizedBox(height: 20),
