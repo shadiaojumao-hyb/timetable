@@ -13,6 +13,15 @@ const _scheduleUrlHint =
     'https://kb.chaoxing.com/res/pc/curriculum/schedule.html?curriculumUuid=你的课表UUID&currentCampusId=';
 const _savedScheduleUrlKey = 'saved_schedule_url';
 
+String _splitRoomLocation(String location) {
+  final text = location.trim();
+  final building = RegExp(
+    r'^([A-Za-z]+\d+)\s*([-－–—])\s*(?=\S)',
+  ).firstMatch(text);
+  if (building == null) return text;
+  return '${building.group(1)}${building.group(2)}\n${text.substring(building.end)}';
+}
+
 void main() {
   runApp(const MyApp());
 }
@@ -58,6 +67,8 @@ class CourseLesson {
   final int week;
   final String startTime;
   final String endTime;
+
+  String get locationForGrid => _splitRoomLocation(location);
 
   String get sectionText {
     final end = beginNumber + length - 1;
@@ -118,6 +129,8 @@ class ExamSlot {
   final String courseName;
   final String room;
   final String timeText;
+
+  String get locationForGrid => _splitRoomLocation(room);
 
   /// 从教务系统“考试安排”缓存中解析出可落到课程表上的考试块。
   static List<ExamSlot> fromPayload(Map<String, dynamic>? payload) {
@@ -1318,44 +1331,33 @@ class _CourseBlock extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  lesson.name,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: compact ? 8.5 : 10.5,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Flexible(
+                        flex: 2,
+                        child: Text(
+                          lesson.name,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                          maxLines: compact ? 4 : 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Flexible(
+                        child: Text(
+                          lesson.teacherName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
-                  maxLines: compact ? 4 : 3,
-                  overflow: TextOverflow.visible,
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  lesson.teacherName,
-                  maxLines: 2,
-                  overflow: TextOverflow.visible,
-                ),
-                const Spacer(),
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 3 : 5,
-                    vertical: compact ? 2 : 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.55),
-                    ),
-                  ),
-                  child: Text(
-                    lesson.location,
-                    maxLines: compact ? 3 : 2,
-                    overflow: TextOverflow.visible,
-                    style: TextStyle(
-                      fontSize: compact ? 8.5 : 10.5,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
+                _GridRoomLabel(
+                  text: lesson.locationForGrid,
+                  compact: compact,
                 ),
               ],
             ),
@@ -1364,6 +1366,40 @@ class _CourseBlock extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GridRoomLabel extends StatelessWidget {
+  const _GridRoomLabel({required this.text, required this.compact});
+
+  final String text;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: compact ? 3 : 5,
+      vertical: compact ? 2 : 3,
+    ),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.22),
+      borderRadius: BorderRadius.circular(5),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.55)),
+    ),
+    child: FittedBox(
+      alignment: AlignmentDirectional.centerStart,
+      fit: BoxFit.scaleDown,
+      child: Text(
+        text,
+        softWrap: false,
+        style: TextStyle(
+          fontSize: compact ? 8.5 : 10.5,
+          height: 1.08,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    ),
+  );
 }
 
 /// 考试占位块：警示红 + 白色斜纹 + “考试”角标，与彩色课程块明确区分。
@@ -1380,6 +1416,7 @@ class _ExamBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final location = exam.locationForGrid;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1406,7 +1443,7 @@ class _ExamBlock extends StatelessWidget {
             child: CustomPaint(
               painter: _DiagonalStripePainter(),
               child: Padding(
-                padding: EdgeInsets.all(compact ? 4 : 6),
+                padding: EdgeInsets.all(compact ? 4 : 7),
                 child: DefaultTextStyle(
                   style: TextStyle(
                     color: Colors.white,
@@ -1416,49 +1453,14 @@ class _ExamBlock extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.flag,
-                            size: compact ? 9 : 11,
-                            color: Colors.white,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            '考试',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: compact ? 8.5 : 10,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        exam.courseName,
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                        maxLines: compact ? 3 : 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const Spacer(),
-                      if (exam.timeText.isNotEmpty)
-                        Text(
-                          exam.timeText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: compact ? 8 : 9),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) =>
+                              _buildHeading(constraints),
                         ),
-                      if (exam.room.isNotEmpty)
-                        Text(
-                          exam.room,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: compact ? 8 : 9,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
+                      ),
+                      if (location.isNotEmpty)
+                        _GridRoomLabel(text: location, compact: compact),
                     ],
                   ),
                 ),
@@ -1467,6 +1469,40 @@ class _ExamBlock extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHeading(BoxConstraints constraints) {
+    final showBadge = constraints.maxHeight >= 42;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showBadge) ...[
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.flag, size: compact ? 9 : 11, color: Colors.white),
+              const SizedBox(width: 2),
+              const Text('考试', style: TextStyle(fontWeight: FontWeight.w900)),
+            ],
+          ),
+          const SizedBox(height: 2),
+        ],
+        Expanded(
+          child: FittedBox(
+            alignment: AlignmentDirectional.topStart,
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+              child: Text(
+                exam.courseName,
+                semanticsLabel: showBadge ? null : '考试：${exam.courseName}',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1537,6 +1573,7 @@ class _ExamDetailSheet extends StatelessWidget {
             _InfoLine(
               icon: Icons.location_on,
               text: exam.room.isEmpty ? '—' : exam.room,
+              singleLine: true,
             ),
             _InfoLine(
               icon: Icons.calendar_month,
@@ -1701,13 +1738,24 @@ class _NextLessonOverlay extends StatelessWidget {
 }
 
 class _InfoLine extends StatelessWidget {
-  const _InfoLine({required this.icon, required this.text});
+  const _InfoLine({
+    required this.icon,
+    required this.text,
+    this.singleLine = false,
+  });
 
   final IconData icon;
   final String text;
+  final bool singleLine;
 
   @override
   Widget build(BuildContext context) {
+    final label = Text(
+      text,
+      softWrap: !singleLine,
+      maxLines: singleLine ? 1 : null,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -1715,10 +1763,13 @@ class _InfoLine extends StatelessWidget {
           Icon(icon, color: const Color(0xff2c7be5)),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
+            child: singleLine
+                ? FittedBox(
+                    alignment: AlignmentDirectional.centerStart,
+                    fit: BoxFit.scaleDown,
+                    child: label,
+                  )
+                : label,
           ),
         ],
       ),
@@ -1764,26 +1815,25 @@ class _ErrorView extends StatelessWidget {
 const _courseColors = [
   Color(0xff0052cc),
   Color(0xff00a676),
-  Color(0xffd7263d),
+  Color(0xff0e7490),
   Color(0xff6f2dbd),
-  Color(0xfff18f01),
+  Color(0xff4d7c0f),
   Color(0xff0081a7),
-  Color(0xff8f2d56),
+  Color(0xff4f46a5),
   Color(0xff2d6a4f),
-  Color(0xffc44536),
+  Color(0xff0f766e),
   Color(0xff3a0ca3),
-  // ===== 新增同风格、色差明显的补充色 =====
   Color(0xff297373),
   Color(0xff7209b7),
-  Color(0xffffb703),
-  Color(0xffd90429),
+  Color(0xff5c717f),
+  Color(0xff2563ad),
   Color(0xff457b9d),
   Color(0xff55a630),
-  Color(0xffb5179e),
+  Color(0xff6354a4),
   Color(0xff023e8a),
-  Color(0xffe01e37),
+  Color(0xff036666),
   Color(0xff38b000),
-  Color(0xff9c6644),
+  Color(0xff354f52),
   Color(0xff560bad),
 ];
 final Map<String, Color> _courseColorCache = {};

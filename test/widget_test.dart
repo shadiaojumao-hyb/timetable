@@ -2,11 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_app/main.dart';
 
 void main() {
-  test('formats section range', () {
+  test('formats section range and splits the classroom location on the grid', () {
     const lesson = CourseLesson(
       name: '数字图像处理',
       teacherName: '韩轶龙',
-      location: 'J1-228室',
+      location: 'J14-334室',
       dayOfWeek: 5,
       beginNumber: 1,
       length: 2,
@@ -17,5 +17,6 @@ void main() {
     );
 
     expect(lesson.sectionText, '第1-2节');
+    expect(lesson.locationForGrid, 'J14-\n334室');
   });
 }

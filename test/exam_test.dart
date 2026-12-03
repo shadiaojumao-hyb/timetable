@@ -110,6 +110,8 @@ void main() {
     expect(slots[0].length, 2);
     expect(slots[0].courseName, '资源与环境遥感');
     expect(slots[0].room, 'J14-121室');
+    expect(slots[0].locationForGrid, 'J14-\n121室');
+    expect(slots[0].timeText, '2026-11-03 16:10-18:00');
     expect(slots[1].beginSection, 2);
     expect(slots[1].length, 2); // 08:30-10:30 ≈ 2h
   });
