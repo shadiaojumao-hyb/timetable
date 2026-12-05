@@ -51,6 +51,9 @@ void main() {
         const MaterialApp(home: Scaffold(body: ExamPage())),
       );
       await tester.pumpAndSettle();
+      expect(find.byType(ListView), findsNothing);
+      await tester.tap(find.byTooltip('放大'));
+      await tester.pumpAndSettle();
       expect(find.text('2025-2026-2 · 500 门'), findsOneWidget);
       expect(find.text('课程999'), findsNothing);
       expect(find.text('良').evaluate().length, lessThan(25));
@@ -59,6 +62,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('课程999'), findsOneWidget);
       expect(find.text('良').evaluate().length, lessThan(25));
+      await tester.tap(find.byTooltip('缩小'));
+      await tester.pumpAndSettle();
+      expect(find.text('课程999'), findsNothing);
       await tester.tap(find.byTooltip('放大'));
       await tester.pumpAndSettle();
       expect(find.text('课程999'), findsOneWidget);
@@ -116,7 +122,9 @@ void main() {
     expect(slots[1].length, 2); // 08:30-10:30 ≈ 2h
   });
 
-  testWidgets('schedule page reads exam cache without crashing', (tester) async {
+  testWidgets('schedule page reads exam cache without crashing', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({
       examCacheKey: jsonEncode({
         'data': [
@@ -169,19 +177,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.requests, 0);
     expect(find.text('考试时间'), findsOneWidget);
-    expect(find.text('良'), findsWidgets);
-    expect(find.text('良').evaluate().length, lessThan(17));
+    expect(find.text('考试成绩'), findsOneWidget);
+    expect(find.text('良'), findsNothing);
+    expect(find.byTooltip('隐藏分数'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('放大'));
     await tester.pumpAndSettle();
     expect(find.text('考试时间'), findsNothing);
+    expect(find.text('良'), findsWidgets);
+    expect(find.text('良').evaluate().length, lessThan(17));
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('缩小'));
     await tester.pumpAndSettle();
     expect(find.text('考试时间'), findsOneWidget);
+    expect(find.text('良'), findsNothing);
     await key.currentState!.refresh();
     await tester.pumpAndSettle();
     expect(service.requests, 1);
+    expect(find.text('刷新后的课程'), findsNothing);
+    await tester.tap(find.byTooltip('放大'));
+    await tester.pumpAndSettle();
     expect(find.text('刷新后的课程'), findsOneWidget);
     service.expired = true;
     final refresh = key.currentState!.refresh();

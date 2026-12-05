@@ -99,8 +99,10 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.binding.setSurfaceSize(const Size(320, 640));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
@@ -111,6 +113,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ClassroomPage), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('当前节次'), findsNothing);
+    expect(find.text('下一大节'), findsNothing);
+    expect(find.byTooltip('搜索教室'), findsOneWidget);
     expect(find.byType(ListView), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -173,6 +179,17 @@ void main() {
       expect(find.text('J14-103室'), findsNothing);
       final tables = find.byType(Table);
       expect(tables, findsNWidgets(2));
+      for (final table in tester.widgetList<Table>(tables)) {
+        final decoration = table.children.single.decoration! as BoxDecoration;
+        expect(decoration.borderRadius, isNull);
+      }
+      final clearButton = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, '清空'),
+      );
+      expect(
+        clearButton.style?.backgroundColor?.resolve({}),
+        const Color(0xff812f38),
+      );
       final header = tables.first;
       final labels = find.descendant(of: header, matching: find.byType(Text));
       expect(tester.widgetList<Text>(labels).map((label) => label.data), [
@@ -183,7 +200,10 @@ void main() {
         '五',
       ]);
       expect(find.text('08:00–09:50'), findsNothing);
-      expect(find.textContaining('大节'), findsNothing);
+      expect(
+        find.descendant(of: header, matching: find.textContaining('大节')),
+        findsNothing,
+      );
       expect(tester.getRect(header).right, lessThanOrEqualTo(320));
       expect(tester.getRect(tables.last).right, lessThanOrEqualTo(320));
       expect(
